@@ -34,8 +34,11 @@ func TestLookupTax(t *testing.T) {
 		if r.URL.Path != "/request/v60" {
 			t.Errorf("unexpected path: %s", r.URL.Path)
 		}
-		if r.URL.Query().Get("key") != "test-key" {
-			t.Errorf("expected key=test-key, got %s", r.URL.Query().Get("key"))
+		if got := r.Header.Get("X-API-KEY"); got != "test-key" {
+			t.Errorf("X-API-KEY = %q, want %q", got, "test-key")
+		}
+		if _, ok := r.URL.Query()["key"]; ok {
+			t.Errorf("request URL carries a key query parameter: %s", r.URL.RawQuery)
 		}
 		if r.URL.Query().Get("postalcode") != "90210" {
 			t.Errorf("expected postalcode=90210, got %s", r.URL.Query().Get("postalcode"))
@@ -89,8 +92,11 @@ func TestGetAccountMetrics(t *testing.T) {
 		if r.URL.Path != "/account/v60/metrics" {
 			t.Errorf("unexpected path: %s", r.URL.Path)
 		}
-		if r.URL.Query().Get("key") != "test-key" {
-			t.Errorf("expected key=test-key, got %s", r.URL.Query().Get("key"))
+		if got := r.Header.Get("X-API-KEY"); got != "test-key" {
+			t.Errorf("X-API-KEY = %q, want %q", got, "test-key")
+		}
+		if _, ok := r.URL.Query()["key"]; ok {
+			t.Errorf("request URL carries a key query parameter: %s", r.URL.RawQuery)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(expected)
