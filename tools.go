@@ -170,6 +170,31 @@ func stringArg(args map[string]any, name string) (string, error) {
 	return "", fmt.Errorf("%s must be a string", name)
 }
 
+// apiParamNames maps the lookup_tax_rate arguments whose v60 query
+// parameter has a different name. v60 matches parameter names
+// case-insensitively but not across underscores, so sending these under
+// their MCP names would get them ignored (ZIP-2032). Every other
+// argument is sent under its own name.
+var apiParamNames = map[string]string{
+	"country_code":    "countryCode",
+	"taxability_code": "taxabilityCode",
+}
+
+// apiCountryCode converts a country_code argument to the code v60 routes
+// on. The schema documents US and CA, but v60 takes ISO 3166-1 alpha-3
+// codes, so those two become USA and CAN. Any other value, such as USA,
+// CAN or a US territory code like PRI, is passed through uppercased.
+func apiCountryCode(code string) string {
+	code = strings.ToUpper(strings.TrimSpace(code))
+	switch code {
+	case "US":
+		return "USA"
+	case "CA":
+		return "CAN"
+	}
+	return code
+}
+
 func lookupTaxRateHandler(client *ZipTaxClient) server.ToolHandlerFunc {
 	return func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		apiKey := extractAPIKey(request)
@@ -178,6 +203,7 @@ func lookupTaxRateHandler(client *ZipTaxClient) server.ToolHandlerFunc {
 		}
 
 		args := request.GetArguments()
+		// params is keyed by v60 query parameter name.
 		params := make(map[string]string)
 		paramNames := []string{
 			"postalcode", "address", "state", "city", "county",
@@ -189,9 +215,17 @@ func lookupTaxRateHandler(client *ZipTaxClient) server.ToolHandlerFunc {
 			if err != nil {
 				return mcp.NewToolResultError(err.Error()), nil
 			}
-			if v != "" {
-				params[name] = v
+			if v == "" {
+				continue
 			}
+			if name == "country_code" {
+				v = apiCountryCode(v)
+			}
+			apiName := name
+			if mapped, ok := apiParamNames[name]; ok {
+				apiName = mapped
+			}
+			params[apiName] = v
 		}
 
 		if params["postalcode"] == "" && params["address"] == "" && (params["lat"] == "" || params["lng"] == "") {
