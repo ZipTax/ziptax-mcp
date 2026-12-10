@@ -25,8 +25,25 @@ func NewZipTaxClient(baseURL string) *ZipTaxClient {
 	}
 }
 
-// LookupTax calls the ZipTax API tax lookup endpoint.
-// The apiKey is passed as a query parameter named "key" per the ZipTax API convention.
+// apiKeyHeader is the request header the ZipTax API reads the API key
+// from. The key never goes in the request URL: net/http's *url.Error
+// quotes the full URL, query included, so a transport failure would hand
+// the key back to the MCP client in the tool error, and every proxy and
+// access log on the way would record it.
+const apiKeyHeader = "X-API-KEY"
+
+// get sends a GET request for u with apiKey in the X-API-KEY header.
+func (c *ZipTaxClient) get(apiKey string, u *url.URL) (*http.Response, error) {
+	req, err := http.NewRequest(http.MethodGet, u.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set(apiKeyHeader, apiKey)
+	return c.httpClient.Do(req)
+}
+
+// LookupTax calls the ZipTax API tax lookup endpoint. The apiKey is sent
+// in the X-API-KEY header, never in the URL.
 func (c *ZipTaxClient) LookupTax(apiKey, version string, params map[string]string) (json.RawMessage, error) {
 	u, err := url.Parse(fmt.Sprintf("%s/request/%s", c.baseURL, version))
 	if err != nil {
@@ -34,7 +51,6 @@ func (c *ZipTaxClient) LookupTax(apiKey, version string, params map[string]strin
 	}
 
 	q := u.Query()
-	q.Set("key", apiKey)
 	for k, v := range params {
 		if v != "" {
 			q.Set(k, v)
@@ -42,7 +58,7 @@ func (c *ZipTaxClient) LookupTax(apiKey, version string, params map[string]strin
 	}
 	u.RawQuery = q.Encode()
 
-	resp, err := c.httpClient.Get(u.String())
+	resp, err := c.get(apiKey, u)
 	if err != nil {
 		return nil, fmt.Errorf("API request failed: %w", err)
 	}
@@ -60,18 +76,15 @@ func (c *ZipTaxClient) LookupTax(apiKey, version string, params map[string]strin
 	return json.RawMessage(body), nil
 }
 
-// GetAccountMetrics calls the ZipTax account metrics endpoint.
+// GetAccountMetrics calls the ZipTax account metrics endpoint. The apiKey
+// is sent in the X-API-KEY header, never in the URL.
 func (c *ZipTaxClient) GetAccountMetrics(apiKey, version string) (json.RawMessage, error) {
 	u, err := url.Parse(fmt.Sprintf("%s/account/%s/metrics", c.baseURL, version))
 	if err != nil {
 		return nil, fmt.Errorf("invalid URL: %w", err)
 	}
 
-	q := u.Query()
-	q.Set("key", apiKey)
-	u.RawQuery = q.Encode()
-
-	resp, err := c.httpClient.Get(u.String())
+	resp, err := c.get(apiKey, u)
 	if err != nil {
 		return nil, fmt.Errorf("API request failed: %w", err)
 	}
