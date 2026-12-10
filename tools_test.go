@@ -315,28 +315,29 @@ func TestLookupTaxRateHandlerSendsV60ParameterNames(t *testing.T) {
 			wantQuery: map[string]string{"address": address, "taxabilityCode": "30070"},
 		},
 		{
-			name:      "country_code CA is sent as countryCode CAN",
-			args:      map[string]any{"address": "290 Bremner Blvd, Toronto, ON M5V 3L9", "country_code": "CA"},
+			name:      "country_code CAN is sent unchanged as countryCode",
+			args:      map[string]any{"address": "290 Bremner Blvd, Toronto, ON M5V 3L9", "country_code": "CAN"},
 			wantQuery: map[string]string{"countryCode": "CAN"},
 		},
 		{
-			name:      "country_code US is sent as countryCode USA",
-			args:      map[string]any{"address": address, "country_code": "US"},
+			name:      "country_code USA is sent unchanged as countryCode",
+			args:      map[string]any{"address": address, "country_code": "USA"},
 			wantQuery: map[string]string{"countryCode": "USA"},
 		},
 		{
-			name:      "lowercase country_code is uppercased",
-			args:      map[string]any{"address": address, "country_code": "ca"},
-			wantQuery: map[string]string{"countryCode": "CAN"},
-		},
-		{
-			name:      "v60 country codes pass through",
+			name:      "country_code PRI is sent unchanged as countryCode",
 			args:      map[string]any{"address": "1 Calle Fortaleza, San Juan, PR 00901", "country_code": "PRI"},
 			wantQuery: map[string]string{"countryCode": "PRI"},
 		},
 		{
+			// The tool doesn't translate country codes; v60 rejects US with code 106.
+			name:      "country_code US is forwarded unchanged",
+			args:      map[string]any{"address": address, "country_code": "US"},
+			wantQuery: map[string]string{"countryCode": "US"},
+		},
+		{
 			name:      "both together",
-			args:      map[string]any{"lat": "30.2672", "lng": "-97.7431", "country_code": "US", "taxability_code": "30070"},
+			args:      map[string]any{"lat": "30.2672", "lng": "-97.7431", "country_code": "USA", "taxability_code": "30070"},
 			wantQuery: map[string]string{"lat": "30.2672", "lng": "-97.7431", "countryCode": "USA", "taxabilityCode": "30070"},
 		},
 	}
@@ -377,18 +378,6 @@ func TestLookupTaxRateHandlerSendsV60ParameterNames(t *testing.T) {
 				t.Fatal("API was not called")
 			}
 		})
-	}
-}
-
-func TestAPICountryCode(t *testing.T) {
-	tests := map[string]string{
-		"US": "USA", "us": "USA", " CA ": "CAN", "ca": "CAN",
-		"USA": "USA", "CAN": "CAN", "pri": "PRI", "VIR": "VIR",
-	}
-	for in, want := range tests {
-		if got := apiCountryCode(in); got != want {
-			t.Errorf("apiCountryCode(%q) = %q, want %q", in, got, want)
-		}
 	}
 }
 

@@ -87,7 +87,7 @@ func lookupTaxRateTool() mcp.Tool {
 			mcp.Description("County name"),
 		),
 		mcp.WithString("country_code",
-			mcp.Description("Country code: USA (default), CAN for Canada, or a US territory code (PRI, ASM, GUM, MNP, VIR). US and CA are also accepted. CA requires a Pro or Enterprise plan"),
+			mcp.Description("Country code: USA (default), CAN for Canada, or a US territory code (PRI, ASM, GUM, MNP, VIR). CAN requires a Pro or Enterprise plan"),
 		),
 		mcp.WithString("lat",
 			mcp.Description("Latitude for coordinate-based lookup. Same door-level precision as an address"),
@@ -180,22 +180,6 @@ var apiParamNames = map[string]string{
 	"taxability_code": "taxabilityCode",
 }
 
-// apiCountryCode converts a country_code argument to the code v60 routes
-// on. v60 takes ISO 3166-1 alpha-3 codes, which the schema documents; it
-// also accepts US and CA, the values it documented before, so those two
-// become USA and CAN. Any other value, such as USA, CAN or a US territory
-// code like PRI, is passed through uppercased.
-func apiCountryCode(code string) string {
-	code = strings.ToUpper(strings.TrimSpace(code))
-	switch code {
-	case "US":
-		return "USA"
-	case "CA":
-		return "CAN"
-	}
-	return code
-}
-
 func lookupTaxRateHandler(client *ZipTaxClient) server.ToolHandlerFunc {
 	return func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		apiKey := extractAPIKey(request)
@@ -218,9 +202,6 @@ func lookupTaxRateHandler(client *ZipTaxClient) server.ToolHandlerFunc {
 			}
 			if v == "" {
 				continue
-			}
-			if name == "country_code" {
-				v = apiCountryCode(v)
 			}
 			apiName := name
 			if mapped, ok := apiParamNames[name]; ok {
