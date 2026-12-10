@@ -87,7 +87,7 @@ func lookupTaxRateTool() mcp.Tool {
 			mcp.Description("County name"),
 		),
 		mcp.WithString("country_code",
-			mcp.Description("Country code: US (default) or CA for Canada. CA requires a Pro or Enterprise plan"),
+			mcp.Description("Country code: USA (default), CAN for Canada, or a US territory code (PRI, ASM, GUM, MNP, VIR). US and CA are also accepted. CA requires a Pro or Enterprise plan"),
 		),
 		mcp.WithString("lat",
 			mcp.Description("Latitude for coordinate-based lookup. Same door-level precision as an address"),
@@ -181,9 +181,10 @@ var apiParamNames = map[string]string{
 }
 
 // apiCountryCode converts a country_code argument to the code v60 routes
-// on. The schema documents US and CA, but v60 takes ISO 3166-1 alpha-3
-// codes, so those two become USA and CAN. Any other value, such as USA,
-// CAN or a US territory code like PRI, is passed through uppercased.
+// on. v60 takes ISO 3166-1 alpha-3 codes, which the schema documents; it
+// also accepts US and CA, the values it documented before, so those two
+// become USA and CAN. Any other value, such as USA, CAN or a US territory
+// code like PRI, is passed through uppercased.
 func apiCountryCode(code string) string {
 	code = strings.ToUpper(strings.TrimSpace(code))
 	switch code {

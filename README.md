@@ -152,7 +152,7 @@ All parameters are optional, subject to the location requirement above, and the 
 | `state` | Two-letter US state or Canadian province code (for example `CA`, `ON`). |
 | `city` | City name. |
 | `county` | County name. |
-| `country_code` | `US` (default) or `CA` for Canada. `CA` requires a Pro or Enterprise plan. |
+| `country_code` | `USA` (default), `CAN` for Canada, or a US territory code (`PRI`, `ASM`, `GUM`, `MNP`, `VIR`). `US` and `CA` are also accepted. `CA` requires a Pro or Enterprise plan. |
 | `historical` | Historical period in `YYYYMM` format (for example `202601` for January 2026). Lookback is limited to the past 12 months. Requires a Pro or Enterprise plan. |
 | `adjustment` | Set to `auto` to enable state-specific unincorporated area adjustments. |
 | `taxability_code` | Product taxability code (TIC) for product-specific tax rules. Requires a Pro or Enterprise plan. See [How to find a TIC](https://docs.zip.tax/v-6-0/guides/tutorials/how-to-find-a-tic). |
