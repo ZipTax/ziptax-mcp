@@ -87,7 +87,7 @@ func lookupTaxRateTool() mcp.Tool {
 			mcp.Description("County name"),
 		),
 		mcp.WithString("country_code",
-			mcp.Description("Country code: USA (default), CAN for Canada, or a US territory code (PRI, ASM, GUM, MNP, VIR). CAN requires a Pro or Enterprise plan"),
+			mcp.Description("ISO 3166-1 alpha-3 country code: USA (default), CAN for Canada, or a US territory code (PRI, ASM, GUM, MNP, VIR). Other codes aren't supported. CAN requires a Pro or Enterprise plan"),
 		),
 		mcp.WithString("lat",
 			mcp.Description("Latitude for coordinate-based lookup. Same door-level precision as an address"),
