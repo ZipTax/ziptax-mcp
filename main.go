@@ -76,7 +76,7 @@ func main() {
 
 	mcpServer := server.NewMCPServer(
 		"ZipTax Sales Tax API",
-		"1.0.7",
+		"1.0.8",
 		server.WithToolCapabilities(false),
 		server.WithRecovery(),
 		server.WithInstructions(serverInstructions),

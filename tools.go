@@ -87,7 +87,7 @@ func lookupTaxRateTool() mcp.Tool {
 			mcp.Description("County name"),
 		),
 		mcp.WithString("country_code",
-			mcp.Description("Country code: US (default) or CA for Canada. CA requires a Pro or Enterprise plan"),
+			mcp.Description("ISO 3166-1 alpha-3 country code: USA (default), CAN for Canada, or a US territory code (PRI, ASM, GUM, MNP, VIR). Other codes aren't supported. CAN is available on Starter, Pro and Enterprise plans; an account without Canadian rates gets response code 112."),
 		),
 		mcp.WithString("lat",
 			mcp.Description("Latitude for coordinate-based lookup. Same door-level precision as an address"),
@@ -102,7 +102,7 @@ func lookupTaxRateTool() mcp.Tool {
 			mcp.Description("Set to 'auto' to enable state-specific unincorporated area adjustments"),
 		),
 		mcp.WithString("taxability_code",
-			mcp.Description("Product taxability code (TIC) for product-specific tax rules. Requires a Pro or Enterprise plan"),
+			mcp.Description("Product taxability code (TIC) for product-specific tax rules. Available on Starter, Pro and Enterprise plans; an account without product rules gets response code 113."),
 		),
 		mcp.WithString("sat_item_total",
 			mcp.Description("Item total for Tennessee Single Article Tax calculation"),
@@ -170,6 +170,16 @@ func stringArg(args map[string]any, name string) (string, error) {
 	return "", fmt.Errorf("%s must be a string", name)
 }
 
+// apiParamNames maps the lookup_tax_rate arguments whose v60 query
+// parameter has a different name. v60 matches parameter names
+// case-insensitively but not across underscores, so sending these under
+// their MCP names would get them ignored (ZIP-2032). Every other
+// argument is sent under its own name.
+var apiParamNames = map[string]string{
+	"country_code":    "countryCode",
+	"taxability_code": "taxabilityCode",
+}
+
 func lookupTaxRateHandler(client *ZipTaxClient) server.ToolHandlerFunc {
 	return func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		apiKey := extractAPIKey(request)
@@ -178,6 +188,7 @@ func lookupTaxRateHandler(client *ZipTaxClient) server.ToolHandlerFunc {
 		}
 
 		args := request.GetArguments()
+		// params is keyed by v60 query parameter name.
 		params := make(map[string]string)
 		paramNames := []string{
 			"postalcode", "address", "state", "city", "county",
@@ -189,9 +200,14 @@ func lookupTaxRateHandler(client *ZipTaxClient) server.ToolHandlerFunc {
 			if err != nil {
 				return mcp.NewToolResultError(err.Error()), nil
 			}
-			if v != "" {
-				params[name] = v
+			if v == "" {
+				continue
 			}
+			apiName := name
+			if mapped, ok := apiParamNames[name]; ok {
+				apiName = mapped
+			}
+			params[apiName] = v
 		}
 
 		if params["postalcode"] == "" && params["address"] == "" && (params["lat"] == "" || params["lng"] == "") {

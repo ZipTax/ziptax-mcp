@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/mark3labs/mcp-go/mcp"
@@ -291,6 +292,90 @@ func TestLookupTaxRateHandlerArgumentTypes(t *testing.T) {
 			}
 			if text.Text != tt.wantText {
 				t.Errorf("text = %q, want %q", text.Text, tt.wantText)
+			}
+		})
+	}
+}
+
+// TestLookupTaxRateHandlerSendsV60ParameterNames pins ZIP-2032: v60 reads
+// countryCode and taxabilityCode, and matches names case-insensitively but
+// not across underscores, so the handler must rename country_code and
+// taxability_code and must not also send them under their MCP names.
+func TestLookupTaxRateHandlerSendsV60ParameterNames(t *testing.T) {
+	const address = "301 Congress Ave, Austin, TX 78701"
+
+	tests := []struct {
+		name      string
+		args      map[string]any
+		wantQuery map[string]string
+	}{
+		{
+			name:      "taxability_code is sent as taxabilityCode",
+			args:      map[string]any{"address": address, "taxability_code": "30070"},
+			wantQuery: map[string]string{"address": address, "taxabilityCode": "30070"},
+		},
+		{
+			name:      "country_code CAN is sent unchanged as countryCode",
+			args:      map[string]any{"address": "290 Bremner Blvd, Toronto, ON M5V 3L9", "country_code": "CAN"},
+			wantQuery: map[string]string{"countryCode": "CAN"},
+		},
+		{
+			name:      "country_code USA is sent unchanged as countryCode",
+			args:      map[string]any{"address": address, "country_code": "USA"},
+			wantQuery: map[string]string{"countryCode": "USA"},
+		},
+		{
+			name:      "country_code PRI is sent unchanged as countryCode",
+			args:      map[string]any{"address": "1 Calle Fortaleza, San Juan, PR 00901", "country_code": "PRI"},
+			wantQuery: map[string]string{"countryCode": "PRI"},
+		},
+		{
+			// The tool doesn't translate country codes; v60 rejects US with code 106.
+			name:      "country_code US is forwarded unchanged",
+			args:      map[string]any{"address": address, "country_code": "US"},
+			wantQuery: map[string]string{"countryCode": "US"},
+		},
+		{
+			name:      "both together",
+			args:      map[string]any{"lat": "30.2672", "lng": "-97.7431", "country_code": "USA", "taxability_code": "30070"},
+			wantQuery: map[string]string{"lat": "30.2672", "lng": "-97.7431", "countryCode": "USA", "taxabilityCode": "30070"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var called atomic.Bool
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				called.Store(true)
+				q := r.URL.Query()
+				for k, want := range tt.wantQuery {
+					if got := q.Get(k); got != want {
+						t.Errorf("query %s = %q, want %q", k, got, want)
+					}
+				}
+				for _, mcpName := range []string{"country_code", "taxability_code"} {
+					if _, sent := q[mcpName]; sent {
+						t.Errorf("query carries %s, which v60 ignores", mcpName)
+					}
+				}
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`{"ok":true}`))
+			}))
+			defer ts.Close()
+
+			handler := lookupTaxRateHandler(NewZipTaxClient(ts.URL))
+			request := mcp.CallToolRequest{Header: http.Header{"X-Api-Key": {"testkey"}}}
+			request.Params.Arguments = tt.args
+
+			result, err := handler(t.Context(), request)
+			if err != nil {
+				t.Fatalf("handler error: %v", err)
+			}
+			if result.IsError {
+				t.Fatalf("unexpected tool error: %+v", result.Content)
+			}
+			if !called.Load() {
+				t.Fatal("API was not called")
 			}
 		})
 	}

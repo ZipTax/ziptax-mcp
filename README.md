@@ -152,10 +152,10 @@ All parameters are optional, subject to the location requirement above, and the 
 | `state` | Two-letter US state or Canadian province code (for example `CA`, `ON`). |
 | `city` | City name. |
 | `county` | County name. |
-| `country_code` | `US` (default) or `CA` for Canada. `CA` requires a Pro or Enterprise plan. |
+| `country_code` | ISO 3166-1 alpha-3 country code: `USA` (default), `CAN` for Canada, or a US territory code (`PRI`, `ASM`, `GUM`, `MNP`, `VIR`). Other codes aren't supported. `CAN` is available on Starter, Pro and Enterprise plans; an account without Canadian rates gets response code 112. |
 | `historical` | Historical period in `YYYYMM` format (for example `202601` for January 2026). Lookback is limited to the past 12 months. Requires a Pro or Enterprise plan. |
 | `adjustment` | Set to `auto` to enable state-specific unincorporated area adjustments. |
-| `taxability_code` | Product taxability code (TIC) for product-specific tax rules. Requires a Pro or Enterprise plan. See [How to find a TIC](https://docs.zip.tax/v-6-0/guides/tutorials/how-to-find-a-tic). |
+| `taxability_code` | Product taxability code (TIC) for product-specific tax rules. Available on Starter, Pro and Enterprise plans; an account without product rules gets response code 113. See [How to find a TIC](https://docs.zip.tax/v-6-0/guides/tutorials/how-to-find-a-tic). |
 | `sat_item_total` | Item total for the Tennessee Single Article Tax calculation. |
 | `format` | Response format: `json` (default) or `xml`. |
 
